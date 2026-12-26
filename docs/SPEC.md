@@ -210,6 +210,8 @@ Homebrew 7.0.9, same Mac:
 - `brew uninstall clamwake` left only etc/, var/clamwake and var/log; `brew uninstall --zap clamwake` ran
   `uninstall.sh --keep-data` first, then `uninstall.sh` (the staged scripts were still there), and left /usr/local
   as before the install, no plist, `SleepDisabled` 0.
+- `brew upgrade` from 0.1.1 to 0.1.2 with the lid closed: `disablesleep` was 0 for about a second and the Mac did not
+  sleep. The settings and home networks were kept, and the new daemon started awake.
 
 Without a Mac, `test/heat.zsh` runs the daemon with stand-ins for `pmset` and the other macOS tools: which level trips
 in which mode, `sleepnow` after `disablesleep 0`, trying again, and clearing.
@@ -226,7 +228,6 @@ On a real Mac with the lid closed (macOS 26.6, 2026-12-26; only the thermal leve
 
 - The level names above Heavy (`Trapping`, `Sleeping`: not seen yet), and a trip at the default
   `thermal_trip=Trapping`.
-- `brew upgrade clamwake` (needs a second release).
 
 ## Prior art
 
