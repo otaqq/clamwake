@@ -214,12 +214,18 @@ Homebrew 7.0.9, same Mac:
 Without a Mac, `test/heat.zsh` runs the daemon with stand-ins for `pmset` and the other macOS tools: which level trips
 in which mode, `sleepnow` after `disablesleep 0`, trying again, and clearing.
 
+On a real Mac with the lid closed (macOS 26.6, 2026-12-26; only the thermal level was faked, as `Trapping`):
+
+- `pmset sleepnow` with `disablesleep 1` fails: `Unable to sleep system: error 0xe00002e2`. Up to 0.1.1 it ran in that
+  order and failed every time (160 of 160).
+- On the trip clamwaked set `disablesleep 0`, and `sleepnow` put the Mac to sleep (`Software Sleep` in pmset's log).
+- It woke by itself after 25 seconds, on network traffic. So a heat trip may give only a short sleep; `disablesleep`
+  stays 0 until the trip clears.
+
 ## To check
 
 - The level names above Heavy (`Trapping`, `Sleeping`: not seen yet), and a trip at the default
   `thermal_trip=Trapping`.
-- `pmset sleepnow` on a heat trip with the lid closed, on a real Mac. Up to 0.1.1 it ran before `disablesleep 0` and
-  failed every time (160 of 160, `Unable to sleep system: error 0xe00002e2`).
 - `brew upgrade clamwake` (needs a second release).
 
 ## Prior art
