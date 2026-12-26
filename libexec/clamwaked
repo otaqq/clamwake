@@ -14,6 +14,7 @@ wait_for=$tick              # seconds until the next look without a line from ps
 mkdir -p $VAR ${LOG_FILE:h}
 
 tripped=0                   # heat guard tripped
+sleep_due=0                 # tripped with the lid closed, and pmset sleepnow has not worked yet
 nominal_since=0             # when the pressure became Nominal while tripped
 last_thermal=0; level=""
 last_network=0; home=0; home_name=""
@@ -48,23 +49,24 @@ finish() {
 }
 trap finish INT TERM HUP EXIT
 
-check_heat() {
-  local now=$1
+check_heat() {              # now, mode
+  local now=$1 trip=$thermal_trip
+  [[ $2 == on ]] && trip=$thermal_trip_on
   (( now - last_thermal >= thermal_check )) || return
   last_thermal=$now
   level=$(thermal_level)
   [[ -n $level ]] || return
-  if (( ${LEVEL[$level]:-0} >= ${LEVEL[$thermal_trip]:-2} )); then
+  if (( ${LEVEL[$level]:-0} >= ${LEVEL[$trip]:-2} )); then
     if (( ! tripped )); then
       tripped=1; log "heat: $level, tripped"
-      lid_closed && { log "sleep now (heat, lid closed)"; run sleepnow; }
+      lid_closed && { log "sleep now (heat, lid closed)"; sleep_due=1; }
     fi
     nominal_since=0
   elif (( tripped )); then
     if [[ $level == Nominal ]]; then
       (( nominal_since )) || nominal_since=$now
       if (( now - nominal_since >= thermal_clear )); then
-        tripped=0; log "heat: Nominal for ${thermal_clear}s, cleared"
+        tripped=0 sleep_due=0; log "heat: Nominal for ${thermal_clear}s, cleared"
       fi
     else
       nominal_since=0
@@ -85,7 +87,7 @@ decide() {                  # $1=1: a line from pmset -g pslog (the power may ha
     [[ -n $(gateway_ip) ]] && last_network=$now
   fi
   # Heat only while awake (or tripped, to see it clear): powermetrics is the heaviest look
-  (( current == 1 || tripped )) && check_heat $now
+  (( current == 1 || tripped )) && check_heat $now $m
 
   if [[ $m == off ]]; then why="mode off"
   elif (( tripped )); then why="heat ($level)"
@@ -100,6 +102,12 @@ decide() {                  # $1=1: a line from pmset -g pslog (the power may ha
   if (( want != current )) && set_disablesleep $want; then
     log "decision: disablesleep $want ($why; mode $m, $src ${pct}%, lid closed $closed)"
     current=$want
+  fi
+  # After disablesleep 0, or pmset refuses to sleep; when it still does, try again at the next look
+  if (( sleep_due && current == 0 )); then
+    if (( ! closed )); then sleep_due=0
+    elif run sleepnow; then sleep_due=0; pmset_error=""
+    fi
   fi
   # The lid just closed while awake: disablesleep leaves the display lit, so turn it off
   if (( want && closed && was_closed == 0 )); then

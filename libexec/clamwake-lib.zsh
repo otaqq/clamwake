@@ -11,7 +11,8 @@ LOG_FILE=${CLAMWAKE_LOG:-$CLAMWAKE_PREFIX/var/log/clamwake.log}
 
 # Settings (clamwake.conf may override them, see read_conf)
 battery_floor=20
-thermal_trip=Heavy
+thermal_trip=Trapping       # in auto
+thermal_trip_on=Heavy       # in on
 thermal_clear=600
 thermal_check=30
 network_check=60
@@ -30,7 +31,7 @@ read_conf() {
     key=${${line%%=*}//[[:space:]]/} value=${${line#*=}//[[:space:]]/}
     if [[ $line == *=* ]] && case $key in
          battery_floor) [[ $value == <0-100> ]];;
-         thermal_trip) [[ $value == (Moderate|Heavy|Trapping) ]];;
+         thermal_trip|thermal_trip_on) [[ $value == (Moderate|Heavy|Trapping) ]];;
          thermal_clear|thermal_check|network_check|tick|idle_tick) [[ $value == <1-> ]];;
          *) false;;
        esac; then

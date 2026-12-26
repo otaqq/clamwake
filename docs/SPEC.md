@@ -63,8 +63,13 @@ clamwake home remove <n>     # forget one
 
 ### Heat guard (always on)
 
-- Trip when the thermal pressure is `thermal_trip` (Heavy) or higher: set `disablesleep 0`, and if the lid is
-  closed, put the Mac to sleep (`pmset sleepnow`).
+- Trip when the thermal pressure is `thermal_trip` (Trapping; `thermal_trip_on`, Heavy, in mode `on`) or higher: set
+  `disablesleep 0`, and then, if the lid is closed, put the Mac to sleep (`pmset sleepnow`). In that order: pmset
+  refuses to sleep while `disablesleep` is 1. If it fails, try again at every look until it works, the lid opens or
+  the trip clears.
+- Why not Heavy in `auto`: a fanless MacBook Air (M5) at 99% GPU for hours sits at Heavy, and macOS throttles the chip
+  there by itself. Up to 0.1.1 Heavy tripped `auto`: 162 trips in two months on that Mac, none at Trapping. Mode `on`
+  keeps Heavy, because it stays awake on battery too, for example in a bag.
 - Stay tripped until the pressure has been Nominal for `thermal_clear` seconds (600); then decide again.
 - Every trip and clear is logged.
 
@@ -97,7 +102,8 @@ e.g. `network  gateway 10.0.0.1 11:22:…  not home: run "clamwake home add" her
 
 ```
 battery_floor=20      # mode on: sleep at or below this battery %
-thermal_trip=Heavy    # Moderate | Heavy | Trapping
+thermal_trip=Trapping # mode auto: Moderate | Heavy | Trapping
+thermal_trip_on=Heavy # mode on
 thermal_clear=600     # seconds of Nominal before awake again
 thermal_check=30
 network_check=60
@@ -205,11 +211,15 @@ Homebrew 7.0.9, same Mac:
   `uninstall.sh --keep-data` first, then `uninstall.sh` (the staged scripts were still there), and left /usr/local
   as before the install, no plist, `SleepDisabled` 0.
 
+Without a Mac, `test/heat.zsh` runs the daemon with stand-ins for `pmset` and the other macOS tools: which level trips
+in which mode, `sleepnow` after `disablesleep 0`, trying again, and clearing.
+
 ## To check
 
-- The level names above Moderate (`Heavy`, `Trapping`, `Sleeping`: not seen yet), and a trip at the default
-  `thermal_trip=Heavy`.
-- A heat trip with the lid closed (the daemon then runs `pmset sleepnow`).
+- The level names above Heavy (`Trapping`, `Sleeping`: not seen yet), and a trip at the default
+  `thermal_trip=Trapping`.
+- `pmset sleepnow` on a heat trip with the lid closed, on a real Mac. Up to 0.1.1 it ran before `disablesleep 0` and
+  failed every time (160 of 160, `Unable to sleep system: error 0xe00002e2`).
 - `brew upgrade clamwake` (needs a second release).
 
 ## Prior art

@@ -68,8 +68,10 @@ decision   awake (AC, home home)                    pmset disablesleep is 1
 - **Power**: follows `pmset -g pslog`, so pulling the charger takes effect at once.
 - **Home network**: the default gateway's MAC address, remembered with `clamwake home add`. Wi-Fi names are not
   used (macOS hides them from a root daemon).
-- **Heat**: the thermal pressure from `powermetrics`. At `thermal_trip` (Heavy) clamwake lets the Mac sleep (and
-  sleeps it at once if the lid is closed) until the pressure has been Nominal for `thermal_clear` seconds.
+- **Heat**: the thermal pressure from `powermetrics`. At `thermal_trip` (Trapping) clamwake lets the Mac
+  sleep (and sleeps it at once if the lid is closed) until the pressure has been Nominal for `thermal_clear` seconds.
+  Long GPU work on a fanless Mac reaches Heavy, where macOS slows the chip down by itself, so `auto` stays awake then.
+  Mode `on` trips at `thermal_trip_on` (Heavy) already, since the Mac may be in a bag.
 - **Display**: when the lid closes while awake, `pmset displaysleepnow` turns the built-in display off.
 - When the daemon stops or an input cannot be read, `disablesleep` goes back to 0.
 
@@ -80,13 +82,17 @@ restart the daemon (`sudo launchctl kickstart -k system/io.github.otaqq.clamwake
 
 ```
 battery_floor=20      # mode on: sleep at or below this battery %
-thermal_trip=Heavy    # Moderate | Heavy | Trapping
+thermal_trip=Trapping # mode auto: Moderate | Heavy | Trapping
+thermal_trip_on=Heavy # mode on
 thermal_clear=600     # seconds of Nominal before awake again
 thermal_check=30
 network_check=60
 tick=10               # seconds between looks on AC or in mode on
 idle_tick=60          # on battery in auto, or in off
 ```
+
+An update keeps this file. Up to 0.1.1 it had `thermal_trip=Heavy`: change that to `Trapping` to stay awake during
+long GPU work.
 
 ## Files
 
